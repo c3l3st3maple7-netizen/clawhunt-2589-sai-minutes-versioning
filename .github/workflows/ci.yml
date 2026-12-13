@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: maplesecret
+          POSTGRES_DB: qa_2589
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PIC_TEST_DSN: postgresql+psycopg://postgres:maplesecret@127.0.0.1:5432/qa_2589
+      SAI_MINUTES_CHUNK_CHARS: "6000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: PostgreSQL version
+        run: |
+          python - <<'PY'
+          import psycopg
+          with psycopg.connect("postgresql://postgres:maplesecret@127.0.0.1:5432/qa_2589") as c:
+              print(c.execute("select version()").fetchone()[0])
+          PY
+      - name: Ruff
+        run: python -m ruff check --force-exclude app tests tools
+      - name: Mypy
+        run: python -m mypy app tests
+      - name: Pytest
+        run: python -m pytest -q
