@@ -2,8 +2,11 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
@@ -12,19 +15,31 @@ from app.db import (
     SaiRecording,
     SaiTranscriptSegment,
     SaiVisit,
+    dsn,
     engine,
-    init_schema,
     session_factory,
 )
 from app.main import app
 from app.queue import REVIEW_QUEUE
 
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _upgrade() -> None:
+    config = Config(str(ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(ROOT / "migrations"))
+    config.set_main_option("sqlalchemy.url", dsn())
+    command.upgrade(config, "head")
+
 
 @pytest.fixture(scope="session", autouse=True)
 def _schema() -> Iterator[None]:
-    # Fresh schema per run so a stale local cluster cannot mask a model change.
+    # Rebuild from the Alembic migration every run: the migration, not create_all,
+    # is the schema source of truth, so drift breaks the suite instead of hiding.
+    with engine().begin() as conn:
+        conn.execute(text("drop table if exists alembic_version cascade"))
     Base.metadata.drop_all(engine())
-    init_schema()
+    _upgrade()
     yield
 
 

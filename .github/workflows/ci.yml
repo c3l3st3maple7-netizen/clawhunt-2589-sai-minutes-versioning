@@ -39,6 +39,12 @@ jobs:
           with psycopg.connect("postgresql://postgres:maplesecret@127.0.0.1:5432/qa_2589") as c:
               print(c.execute("select version()").fetchone()[0])
           PY
+      - name: Alembic migrate and check
+        run: |
+          python -m alembic upgrade head
+          python -m alembic downgrade base
+          python -m alembic upgrade head
+          python -m alembic check
       - name: Ruff
         run: python -m ruff check --force-exclude app tests tools
       - name: Mypy

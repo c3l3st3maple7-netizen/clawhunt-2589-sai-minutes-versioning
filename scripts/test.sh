@@ -10,6 +10,10 @@ fi
 if [ -f scripts/env.sh ]; then
   . ./scripts/env.sh
 fi
+"$PY" -m alembic upgrade head
+"$PY" -m alembic downgrade base
+"$PY" -m alembic upgrade head
+"$PY" -m alembic check
 "$PY" -m ruff check --force-exclude app tests tools
 "$PY" -m mypy app tests
 "$PY" -m pytest "$@"

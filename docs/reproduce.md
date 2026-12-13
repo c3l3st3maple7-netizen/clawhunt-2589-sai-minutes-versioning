@@ -12,7 +12,8 @@ sh scripts/test.sh
 1. `scripts/pg_start.sh`：复制一份以 `--auth-host=scram-sha-256` 初始化的 PostgreSQL **16.4** 集群到 `.pgdata/`，在 `127.0.0.1:55889` 启动，`pg_hba` 全部 scram，建库 `qa_2589`，并打印 `select version()`。
 2. `ruff check --force-exclude app tests tools`
 3. `mypy app tests`
-4. `pytest -q`（默认 `PIC_TEST_DSN` 指向上述实例）
+4. `alembic upgrade head` → `alembic downgrade base` → `alembic upgrade head` → `alembic check`（期望 `No new upgrade operations detected.`）
+5. `pytest -q`（默认 `PIC_TEST_DSN` 指向上述实例，fixture 再从迁移重建一次 schema）
 
 结束由 trap 调用 `scripts/pg_stop.sh` 停库。判定只看这三步的退出码与输出，原文保存在 `docs/test-results.txt`。
 
@@ -20,6 +21,7 @@ sh scripts/test.sh
 
 ```sh
 export PIC_TEST_DSN='postgresql+psycopg://postgres:maplesecret@127.0.0.1:5432/qa_2589'
+python3 -m alembic upgrade head && python3 -m alembic check
 python3 -m ruff check app tests tools && python3 -m mypy app tests && python3 -m pytest -q
 ```
 

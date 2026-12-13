@@ -2,7 +2,7 @@
 
 会员空间平台「招商 AI」模块的拜访纪要接口 PoC：来源二选一（转写录音 / 手写要点）、长转写按说话人轮次切块并重叠、块级抽取后合并去重、只追加的版本历史与人工编辑版本。
 
-- 后端：Python 3.12 + FastAPI + SQLAlchemy 2 + PostgreSQL 16.4（TCP + SCRAM-SHA-256）
+- 后端：Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL 16.4（TCP + SCRAM-SHA-256）
 - 识别引擎：本 PoC 用**离线确定性抽取器**（关键词）代替模型网关 S5-GW；输出 Schema 与真实模型一致，替换点见下文
 - 所有数据为虚构样例，仓库不含真实个人信息、企业信息或凭据
 
@@ -77,6 +77,8 @@ curl -s "$BASE/api/sai/visits/visit-1/minutes/latest?version=1"   # 旧版本仍
 
 `SaiVisit` / `SaiRecording` / `SaiTranscriptSegment` / `SaiTask` / `SaiMinuteVersion`，均含平台统一列 `id(UUID)/org_id/site_id/created_at/created_by/updated_at/deleted_at`（软删除）。`sai_recording.consent_status` 记录「告知校验」，`sai_visit.consent_revoked` 表示已撤回同意。
 
+Schema 由 Alembic 管理：`migrations/versions/0001_minutes.py` 建 5 张表与全部唯一约束/索引，测试与 CI 都从空库 `upgrade head → downgrade base → upgrade head` 重建后跑 `alembic check`（输出 `No new upgrade operations detected.`），ORM 与迁移不一致会直接让门禁失败。
+
 ## 运行与测试
 
 本地（脚本会拉起本仓库专用的 PostgreSQL 16.4 实例，SCRAM 认证，端口 55889，跑完自动停止）：
@@ -84,7 +86,7 @@ curl -s "$BASE/api/sai/visits/visit-1/minutes/latest?version=1"   # 旧版本仍
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
-sh scripts/test.sh          # PG16.4 → ruff → mypy → pytest
+sh scripts/test.sh          # PG16.4 → alembic upgrade/downgrade/check → ruff → mypy → pytest
 sh scripts/residual_check.sh
 ```
 
@@ -92,12 +94,13 @@ sh scripts/residual_check.sh
 
 ```sh
 export PIC_TEST_DSN='postgresql+psycopg://postgres:maplesecret@127.0.0.1:5432/qa_2589'
+python3 -m alembic upgrade head && python3 -m alembic check
 python3 -m ruff check app tests tools
 python3 -m mypy app tests
 python3 -m pytest -q
 ```
 
-启动服务：`uvicorn app.main:app --port 8000`（启动时 `create_all`；生产改用 Alembic）。
+启动服务：先 `alembic upgrade head`，再 `uvicorn app.main:app --port 8000`。
 
 ### 测试覆盖（AC → 测试）
 

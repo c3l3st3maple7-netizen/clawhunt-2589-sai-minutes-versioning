@@ -33,8 +33,10 @@ import psycopg
 port, user, password, db = sys.argv[1:5]
 with psycopg.connect(host="127.0.0.1", port=port, user=user, password=password,
                      dbname="postgres", autocommit=True) as conn:
-    if not conn.execute("select 1 from pg_database where datname = %s", (db,)).fetchone():
-        conn.execute(f'CREATE DATABASE "{db}"')
+    # A fresh QA database per gate run: migrations start from an empty schema.
+    if conn.execute("select 1 from pg_database where datname = %s", (db,)).fetchone():
+        conn.execute(f'DROP DATABASE "{db}" WITH (FORCE)')
+    conn.execute(f'CREATE DATABASE "{db}"')
 with psycopg.connect(host="127.0.0.1", port=port, user=user, password=password, dbname=db) as conn:
     print("postgres:", conn.execute("select version()").fetchone()[0])
 PY

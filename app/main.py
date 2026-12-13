@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager
+from collections.abc import Iterator
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -19,7 +18,6 @@ from app.db import (
     SaiTask,
     SaiTranscriptSegment,
     SaiVisit,
-    init_schema,
     session_factory,
 )
 from app.minutes import Turn, extract_minutes, notes_to_turns
@@ -28,13 +26,9 @@ from app.queue import REVIEW_QUEUE, ReviewItem
 NOTES_MIN, NOTES_MAX = 20, 5000
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    init_schema()
-    yield
-
-
-app = FastAPI(title="SAI minutes", version="1.0.0", lifespan=lifespan)
+# The schema is owned by Alembic (migrations/versions/0001_minutes.py);
+# run `alembic upgrade head` before starting the app.
+app = FastAPI(title="SAI minutes", version="1.0.0")
 
 
 def get_session() -> Iterator[Session]:
