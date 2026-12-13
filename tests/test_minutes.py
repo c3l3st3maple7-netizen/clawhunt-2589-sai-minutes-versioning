@@ -107,6 +107,8 @@ def test_notes_length_bounds(client: TestClient) -> None:
     assert above.status_code == 422
     blank = _generate(client, {"notes_text": " " * 30})
     assert blank.status_code == 422
+    punctuation = _generate(client, {"notes_text": "。" * 20})
+    assert punctuation.status_code == 422 and punctuation.json()["detail"]["code"] == "NOTES_EMPTY"
 
 
 def test_notes_generation_produces_structured_minutes(client: TestClient) -> None:

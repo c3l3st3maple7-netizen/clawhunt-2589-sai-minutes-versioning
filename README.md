@@ -41,6 +41,7 @@ curl -s "$BASE/api/sai/visits/visit-1/minutes/latest?version=1"   # 旧版本仍
 | 场景 | 状态码 | `detail.code` |
 | --- | --- | --- |
 | `notes_text` 少于 20 字或超过 5000 字（或全空白） | 422 | `NOTES_LENGTH` |
+| `notes_text` 解析后没有任何要点（如只有标点） | 422 | `NOTES_EMPTY` |
 | 同时给两个来源 / 一个都不给 | 422 | `ONE_SOURCE_REQUIRED` |
 | 拜访已撤回录音同意 | 410 | `RECORDING_CONSENT_REVOKED` |
 | 录音不存在或不属于该拜访 | 404 | `RECORDING_NOT_FOUND` |

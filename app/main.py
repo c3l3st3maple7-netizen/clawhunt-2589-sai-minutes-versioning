@@ -138,6 +138,8 @@ def generate(
     else:
         source_type, source_ref = "notes", "notes"
         turns = notes_to_turns(body.notes_text or "")
+        if not turns:
+            raise _fail(422, "NOTES_EMPTY")
 
     existing = _existing(session, visit_id, source_type, source_ref)
     if existing is not None:
