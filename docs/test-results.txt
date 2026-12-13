@@ -1,0 +1,11 @@
+# QA run 2026-12-13T01:24:15Z (KST 2026-12-13 10:24)
+# host python: Python 3.12.16 ; clean venv install: pip install -r requirements-dev.txt
+$ PYTHON=.venv/bin/python sh scripts/test.sh
+postgres: PostgreSQL 16.4 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 7.5.0-3ubuntu1~18.04) 7.5.0, 64-bit
+All checks passed!
+Success: no issues found in 8 source files
+.................................                                        [100%]
+33 passed in 82.23s (0:01:22)
+
+$ sh scripts/residual_check.sh
+residual_postgres=0
